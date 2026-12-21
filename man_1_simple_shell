@@ -1,0 +1,15 @@
+.TH HSH 1
+.SH NAME
+hsh \- simple UNIX command interpreter
+.SH SYNOPSIS
+.B ./hsh
+.SH DESCRIPTION
+.B hsh
+reads commands from standard input and executes them.
+In interactive mode, it displays a prompt before reading each command.
+The shell exits when it reaches end of input.
+.SH EXAMPLES
+.nf
+./hsh
+printf '/bin/ls\\n' | ./hsh
+.fi
