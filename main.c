@@ -35,19 +35,59 @@ static int report_exec_error(const char *name, const char *command,
 }
 
 /**
+ * split_line - Build a null-terminated argument vector from an input line.
+ * @line: Buffer whose words become the arguments.
+ *
+ * Return: The allocated argument vector, or NULL on allocation failure.
+ */
+static char **split_line(char *line)
+{
+	const char *delimiters = " \t\n";
+	char *cursor = line;
+	char *word;
+	char **args;
+	size_t count = 0;
+	size_t index = 0;
+
+	cursor += strspn(cursor, delimiters);
+	while (*cursor != '\0')
+	{
+		count++;
+		cursor += strcspn(cursor, delimiters);
+		cursor += strspn(cursor, delimiters);
+	}
+	if (count >= (size_t)-1 / sizeof(*args))
+	{
+		errno = ENOMEM;
+		return (NULL);
+	}
+	args = malloc((count + 1) * sizeof(*args));
+	if (args == NULL)
+		return (NULL);
+
+	word = strtok(line, delimiters);
+	while (word != NULL)
+	{
+		args[index++] = word;
+		word = strtok(NULL, delimiters);
+	}
+	args[index] = NULL;
+	return (args);
+}
+
+/**
  * run_command - Execute a command in a child process and wait for it.
  * @name: Name used to invoke the shell.
  * @line: Input buffer to release if execve fails in the child.
- * @command: Single command word inside the input buffer.
+ * @args: Null-terminated argument vector to pass to execve.
  * @number: Input line number.
  * @interactive: Whether input comes from a terminal.
  *
  * Return: The command's exit status, or 1 if fork or waitpid fails.
  */
-static int run_command(const char *name, char *line, char *command,
+static int run_command(const char *name, char *line, char **args,
 		       unsigned long number, int interactive)
 {
-	char *args[2];
 	pid_t child;
 	pid_t result;
 	int status;
@@ -60,10 +100,9 @@ static int run_command(const char *name, char *line, char *command,
 	}
 	if (child == 0)
 	{
-		args[0] = command;
-		args[1] = NULL;
-		execve(command, args, environ);
-		status = report_exec_error(name, command, number, interactive);
+		execve(args[0], args, environ);
+		status = report_exec_error(name, args[0], number, interactive);
+		free(args);
 		free(line);
 		_exit(status);
 	}
@@ -87,12 +126,12 @@ static int run_command(const char *name, char *line, char *command,
  * @argc: Number of arguments passed to the shell.
  * @argv: Argument vector used to get the shell's invocation name.
  *
- * Return: Last command status, 0 for empty input, or 1 on read failure.
+ * Return: Last command status, 0 for empty input, or 1 on input failure.
  */
 int main(int argc, char **argv)
 {
 	char *line = NULL;
-	char *command;
+	char **args;
 	size_t capacity = 0;
 	unsigned long number = 0;
 	int interactive = isatty(STDIN_FILENO);
@@ -107,10 +146,13 @@ int main(int argc, char **argv)
 		if (getline(&line, &capacity, stdin) == -1)
 			break;
 		number++;
-		command = strtok(line, " \t\n");
-		if (command != NULL)
-			status = run_command(argv[0], line, command, number,
+		args = split_line(line);
+		if (args == NULL)
+			break;
+		if (args[0] != NULL)
+			status = run_command(argv[0], line, args, number,
 					     interactive);
+		free(args);
 	}
 	if (errno != 0)
 	{
