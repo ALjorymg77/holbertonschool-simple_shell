@@ -29,8 +29,11 @@ static int report_exec_error(const char *name, const char *command,
 		fprintf(stderr, "%s: %lu: %s: not found\n", name, number,
 			command);
 	else
-		fprintf(stderr, "%s: %lu: %s: %s\n", name, number, command,
-			strerror(error));
+	{
+		fprintf(stderr, "%s: %lu: ", name, number);
+		errno = error;
+		perror(command);
+	}
 	return (missing ? 127 : 126);
 }
 
@@ -43,18 +46,22 @@ static int report_exec_error(const char *name, const char *command,
 static char **split_line(char *line)
 {
 	const char *delimiters = " \t\n";
-	char *cursor = line;
+	char *cursor;
 	char *word;
 	char **args;
 	size_t count = 0;
 	size_t index = 0;
+	int in_word = 0;
 
-	cursor += strspn(cursor, delimiters);
-	while (*cursor != '\0')
+	for (cursor = line; *cursor != '\0'; cursor++)
 	{
-		count++;
-		cursor += strcspn(cursor, delimiters);
-		cursor += strspn(cursor, delimiters);
+		if (*cursor == ' ' || *cursor == '\t' || *cursor == '\n')
+			in_word = 0;
+		else if (!in_word)
+		{
+			count++;
+			in_word = 1;
+		}
 	}
 	if (count >= (size_t)-1 / sizeof(*args))
 	{
