@@ -162,6 +162,12 @@ int main(int argc, char **argv)
 		args = split_line(line);
 		if (args == NULL)
 			break;
+		if (args[0] != NULL && strcmp(args[0], "exit") == 0)
+		{
+			free(args);
+			free(line);
+			return (status);
+		}
 		if (args[0] != NULL)
 			status = run_command(argv[0], line, args, number,
 					     interactive);

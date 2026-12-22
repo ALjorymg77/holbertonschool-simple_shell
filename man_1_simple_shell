@@ -8,7 +8,9 @@ hsh \- simple UNIX command interpreter
 reads commands from standard input and executes them.
 Commands without a slash are searched for in the directories listed in PATH.
 In interactive mode, it displays a prompt before reading each command.
-The shell exits when it reaches end of input.
+The shell exits when it reaches end of input or runs the
+.B exit
+built-in, with the status of the last command.
 .SH EXAMPLES
 .nf
 ./hsh
