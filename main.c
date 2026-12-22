@@ -168,7 +168,7 @@ int main(int argc, char **argv)
 			free(line);
 			return (status);
 		}
-		if (args[0] != NULL)
+		if (args[0] != NULL && !run_builtin(args, &status))
 			status = run_command(argv[0], line, args, number,
 					     interactive);
 		free(args);

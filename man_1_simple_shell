@@ -11,6 +11,9 @@ In interactive mode, it displays a prompt before reading each command.
 The shell exits when it reaches end of input or runs the
 .B exit
 built-in, with the status of the last command.
+The
+.B env
+built-in prints the current environment.
 .SH EXAMPLES
 .nf
 ./hsh
