@@ -6,6 +6,7 @@ hsh \- simple UNIX command interpreter
 .SH DESCRIPTION
 .B hsh
 reads commands from standard input and executes them.
+Commands without a slash are searched for in the directories listed in PATH.
 In interactive mode, it displays a prompt before reading each command.
 The shell exits when it reaches end of input.
 .SH EXAMPLES

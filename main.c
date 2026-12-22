@@ -5,11 +5,10 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
-
-extern char **environ;
+#include "shell.h"
 
 /**
- * report_exec_error - Print a diagnostic for a failed execve call.
+ * report_exec_error - Print a diagnostic for a command that cannot run.
  * @name: Name used to invoke the shell.
  * @command: Command that failed.
  * @number: Input line number.
@@ -90,7 +89,8 @@ static char **split_line(char *line)
  * @number: Input line number.
  * @interactive: Whether input comes from a terminal.
  *
- * Return: The command's exit status, or 1 if fork or waitpid fails.
+ * Return: The command's exit status, 127 or 126 if it cannot be run, or 1 if
+ * fork or waitpid fails.
  */
 static int run_command(const char *name, char *line, char **args,
 		       unsigned long number, int interactive)
@@ -98,21 +98,27 @@ static int run_command(const char *name, char *line, char **args,
 	pid_t child;
 	pid_t result;
 	int status;
+	char *path = find_command(args[0]);
 
+	if (path == NULL)
+		return (report_exec_error(name, args[0], number, interactive));
 	child = fork();
 	if (child == -1)
 	{
 		perror(name);
+		free(path);
 		return (1);
 	}
 	if (child == 0)
 	{
-		execve(args[0], args, environ);
+		execve(path, args, environ);
 		status = report_exec_error(name, args[0], number, interactive);
+		free(path);
 		free(args);
 		free(line);
 		_exit(status);
 	}
+	free(path);
 	do {
 		result = waitpid(child, &status, 0);
 	} while (result == -1 && errno == EINTR);
